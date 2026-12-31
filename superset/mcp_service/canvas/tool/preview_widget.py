@@ -320,10 +320,12 @@ def _with_layers(
     return None
 
 
-def _not_drawn(result: dict[str, Any], renderer: bool, outline: bool) -> None:
+def _not_drawn(result: dict[str, Any], outline: bool) -> None:
     """Say why the widget wasn't sent to the renderer."""
-    if renderer and result.get("widget_type") == "chart":
-        # Sent without its rows, it would be drawn empty and pass as checked.
+    if result.get("widget_type") == "chart":
+        # Its rows come from the chart's own query, which the preview doesn't
+        # run: drawn, it would pass as checked, and without a renderer its
+        # empty answer would read as a query that ran.
         result["rendered"] = False
         result.setdefault("warnings", []).insert(0, SAVED_CHART_MESSAGE)
     elif outline:
@@ -484,7 +486,7 @@ def _preview_widget_unbounded(
         )
     url = current_app.config.get("CANVAS_WIDGET_RENDERER_URL")
     if not url or not widget_type or widget_type == "chart":
-        _not_drawn(result, bool(url), include_outline)
+        _not_drawn(result, include_outline)
         return result, None, advisory
     size = _pixel_size(definition, placement_id)
     image = _with_render(

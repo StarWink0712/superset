@@ -130,6 +130,29 @@ def test_a_saved_chart_is_left_unchecked_instead_of_drawn_empty() -> None:
     assert PreviewWidgetResponse.model_validate(result).rendered is False
 
 
+def test_a_saved_chart_is_left_unchecked_without_a_renderer_too(
+    app: SupersetApp,
+) -> None:
+    """Without a renderer, an answer with no rows and no warning would read as
+    the saved chart's query having run."""
+    app.config["CANVAS_WIDGET_RENDERER_URL"] = None
+    chart = {"widgetType": "chart", "props": {"chartId": 3}}
+
+    result, image, post = preview(chart, answer())
+
+    post.assert_not_called()
+    assert image is None
+    assert result["rendered"] is False
+    assert result["warnings"][0] == SAVED_CHART_MESSAGE
+    assert PreviewWidgetResponse.model_validate(result).rendered is False
+
+    # Asked for an outline, it still says why, and not that its query answered.
+    result, _, _ = preview(chart, answer(), include_outline=True)
+
+    assert result["warnings"][0] == SAVED_CHART_MESSAGE
+    assert NO_RENDERER_MESSAGE not in result["warnings"]
+
+
 def test_the_not_checked_warning_survives_the_cap_on_renderer_hints() -> None:
     """Ten hints and nothing to check the widget by: the warning that it wasn't
     checked comes first, so capping the warnings can't drop it."""
